@@ -93,6 +93,36 @@ class TestTasasEsperadas:
 
         assert mu == pytest.approx(exp(-0.1 + -0.2))
 
+    def test_equipo_sin_historial_usa_la_fuerza_promedio_de_la_liga(self) -> None:
+        """RF-010: un equipo ausente del entrenamiento (p. ej. recién ascendido)
+        no rompe la predicción — entra con ataque y defensa promedio."""
+        from ml.models.dixon_coles.predict import tasas_esperadas
+
+        ascendido = uuid4()
+        parametros = _parametros(
+            alpha={_LOCAL: 0.4, _VISITANTE: -0.4},
+            beta={_LOCAL: -0.2, _VISITANTE: 0.4},
+            gamma=0.25,
+        )
+
+        lam, mu = tasas_esperadas(parametros, _LOCAL, ascendido)
+
+        alpha_promedio, beta_promedio = 0.0, 0.1
+        assert lam == pytest.approx(exp(0.4 + beta_promedio + 0.25))
+        assert mu == pytest.approx(exp(alpha_promedio + -0.2))
+
+    def test_dos_equipos_sin_historial_no_rompen_la_prediccion(self) -> None:
+        from ml.models.dixon_coles.predict import tasas_esperadas
+
+        parametros = _parametros(
+            alpha={_LOCAL: 0.3, _VISITANTE: -0.3}, beta={_LOCAL: 0.0, _VISITANTE: 0.0}
+        )
+
+        lam, mu = tasas_esperadas(parametros, uuid4(), uuid4())
+
+        assert lam > 0
+        assert mu > 0
+
 
 class TestMatrizProbabilidadMarcador:
     def test_la_matriz_suma_aproximadamente_1(self) -> None:
