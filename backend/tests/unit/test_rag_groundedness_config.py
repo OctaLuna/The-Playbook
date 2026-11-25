@@ -7,6 +7,7 @@ from rag.groundedness import groundedness_alert_triggered
 
 def test_groundedness_alert_is_disabled_when_unset() -> None:
     settings = Settings(
+        _env_file=None,  # aísla del .env local que puede tener NEWS_RSS_FEEDS configurado
         database_url="postgresql+asyncpg://test:test@localhost/test",
         redis_url="redis://localhost:6379/0",
         bedrock_model_id="test-model",
