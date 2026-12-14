@@ -1,9 +1,21 @@
+import os
 from collections.abc import AsyncIterator
 
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import engine
+from app.core.config import get_settings
+from tests.db_aislada import derivar_url_de_test, preparar_base_de_test
+
+# Aislamiento (Art. IX, P2 #12): ANTES de que `app.db.session` cree el engine, la suite se
+# redirige a `<base>_test` (o a TEST_DATABASE_URL). Así los tests nunca ven ni tocan los datos
+# reales del sistema. Se hace al importar el conftest porque el engine es de módulo.
+_URL_TEST = derivar_url_de_test(get_settings().database_url, os.environ.get("TEST_DATABASE_URL"))
+os.environ["DATABASE_URL"] = _URL_TEST
+get_settings.cache_clear()
+preparar_base_de_test(_URL_TEST)
+
+from app.db.session import engine  # noqa: E402
 
 
 @pytest_asyncio.fixture
