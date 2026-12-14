@@ -34,6 +34,10 @@
   --radius: 0.45rem;
 }
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 @theme inline {
   --font-display: Georgia, 'Times New Roman', serif;
   --font-sans: Arial, Helvetica, sans-serif;
@@ -108,8 +112,17 @@ h4 {
 }
 
 ::selection {
-  background: #17352b;
-  color: #f4f0e6;
+  background: #b49a62;
+  color: #101c18;
+}
+
+html {
+  scrollbar-color: #4a5a52 #101c18;
+  scrollbar-width: thin;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 a {
@@ -125,40 +138,21 @@ textarea,
 select {
   outline-color: #b49a62;
 }
-/* Football transition */
+/* Línea de saque: un solo trazo dorado al cargar la página (momento firma, sin ocupar espacio) */
 
-.football-track {
-  position: relative;
-  width: 100%;
-  height: 42px;
-  overflow: hidden;
-  background: #101c18;
-  border-bottom: 1px solid rgba(180, 154, 98, 0.18);
-}
-.football-ball {
-  position: absolute;
-  left: -50px;
-  top: 4px;
-  display: block;
-  font-size: 30px;
-  line-height: 34px;
-
-  filter: grayscale(1) contrast(1.2);
-
-  animation: football-pass 1.8s linear 1 forwards;
-  will-change: transform;
-  z-index: 1;
+.kickoff-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #b49a62 35%, #d3bd88 65%, transparent);
+  transform-origin: left center;
+  animation: kickoff-sweep 900ms var(--ease-out) 1 both;
 }
 
-@keyframes football-pass {
-  from {
-    transform: translateX(-60px) rotate(0deg);
-  }
-
-  to {
-    transform: translateX(calc(100vw + 60px)) rotate(720deg);
-  }
+@keyframes kickoff-sweep {
+  from { transform: scaleX(0); opacity: 0; }
+  30%  { opacity: 1; }
+  to   { transform: scaleX(1); opacity: 0.55; }
 }
+
 /* Match cards — old money football texture */
 
 .match-card {
@@ -221,7 +215,8 @@ select {
     );
 }
 
-/* Hover */
+/* Hover (solo con puntero: en táctil el hover se queda pegado tras el toque) */
+@media (hover: hover) and (pointer: fine) {
 .match-card:hover {
   transform: translateY(-4px);
 
@@ -236,6 +231,7 @@ select {
 .match-card:hover::before {
   opacity: 0.34;
   transform: scale(1.09);
+}
 }
 
 main.match-detail-page {
@@ -260,5 +256,37 @@ main.match-detail-page > * {
   box-shadow: 0 0 0 4px #b49a62;
 }
 
+/* Movimiento: entradas escalonadas y feedback de pulsación (todo transform/opacity) */
 
+.rise {
+  animation: rise 360ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
 
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.press {
+  transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease,
+    color 160ms ease;
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .kickoff-line {
+    animation: none;
+  }
+  .press:active {
+    transform: none;
+  }
+  .match-card,
+  .match-card::before {
+    transition: none;
+  }
+}
