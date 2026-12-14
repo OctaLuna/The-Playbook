@@ -70,3 +70,60 @@ def test_rejects_when_no_two_teams_have_enough_training_history() -> None:
     ]
     with pytest.raises(ValueError, match="dos equipos"):
         seleccionar_equipos_demo(matches, teams)
+
+
+# --- Varios partidos de demo reproducibles (`--partido local:visitante[:horas]`) ---
+
+from ml.data.demo_fixture import parsear_par, planificar_pares  # noqa: E402
+
+
+def _equipos_demo():
+    return [
+        SimpleNamespace(id=uuid4(), nombre="arsenal", liga=Liga.PREMIER_LEAGUE),
+        SimpleNamespace(id=uuid4(), nombre="chelsea", liga=Liga.PREMIER_LEAGUE),
+        SimpleNamespace(id=uuid4(), nombre="liverpool", liga=Liga.PREMIER_LEAGUE),
+        SimpleNamespace(id=uuid4(), nombre="ac-milan", liga=Liga.SERIE_A),
+    ]
+
+
+def test_parsea_un_par_con_y_sin_horas() -> None:
+    assert parsear_par("arsenal:chelsea") == ("arsenal", "chelsea", None)
+    assert parsear_par("arsenal:chelsea:10") == ("arsenal", "chelsea", 10.0)
+
+
+@pytest.mark.parametrize("texto", ["arsenal", "arsenal:", ":chelsea", "a:b:c:d", "a:b:xx"])
+def test_rechaza_un_par_mal_formado(texto: str) -> None:
+    with pytest.raises(ValueError, match="local:visitante"):
+        parsear_par(texto)
+
+
+def test_planifica_los_pares_con_kickoff_escalonado_y_id_estable() -> None:
+    equipos = _equipos_demo()
+    ahora = datetime(2026, 12, 14, 12, tzinfo=UTC)
+
+    planes = planificar_pares(
+        equipos, [("arsenal", "chelsea", None), ("liverpool", "arsenal", 30.0)], ahora=ahora
+    )
+    otra_vez = planificar_pares(
+        equipos, [("arsenal", "chelsea", None), ("liverpool", "arsenal", 30.0)], ahora=ahora
+    )
+
+    assert [p.kickoff for p in planes] == [ahora + timedelta(hours=12), ahora + timedelta(hours=30)]
+    assert [p.match_id for p in planes] == [p.match_id for p in otra_vez]
+    assert planes[0].match_id != planes[1].match_id
+    assert (planes[0].home.nombre, planes[0].away.nombre) == ("arsenal", "chelsea")
+
+
+def test_rechaza_un_equipo_inexistente() -> None:
+    with pytest.raises(ValueError, match="no-existe"):
+        planificar_pares(_equipos_demo(), [("arsenal", "no-existe", None)])
+
+
+def test_rechaza_un_partido_entre_ligas_distintas() -> None:
+    with pytest.raises(ValueError, match="misma liga"):
+        planificar_pares(_equipos_demo(), [("arsenal", "ac-milan", None)])
+
+
+def test_rechaza_un_equipo_contra_si_mismo() -> None:
+    with pytest.raises(ValueError, match="contra sí mismo"):
+        planificar_pares(_equipos_demo(), [("arsenal", "arsenal", None)])
