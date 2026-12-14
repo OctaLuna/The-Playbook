@@ -39,6 +39,9 @@ del mismo grupo (no comparten archivos ni dependen entre sí).
 - [x] T021 [P] Actualizar `quickstart.md` con comandos definitivos una vez implementado — [Art. IX]
 - [x] T022 [P] Registrar en `docs/adr/` la decisión de excluir partidos sin cuota solo del baseline de mercado (trazabilidad para la defensa académica) — [RF-004]
 
+
+## Grupo 6 — Datos reales (después del Sprint 8)
+- [x] T023 Implementar `backend/workers/tasks/backfill_predictions.py`: predice los partidos ya jugados de un rango de fechas, semana ISO por semana, entrenando el ensamble solo con partidos anteriores al primer kickoff de cada semana (sin fuga temporal); guarda la versión como `backtest-<corte>-<hash>` y `generado_en` real, y no modifica `tiene_historial_suficiente` de los equipos. Pruebas en `backend/tests/unit/test_backfill_predictions.py` — [RF-001, RF-003, RF-010]
 ---
 **Regla:** cada tarea debe ser lo bastante concreta para completarla sin
 volver a abrir `spec.md`. Si una tarea requiere una decisión no tomada en el
