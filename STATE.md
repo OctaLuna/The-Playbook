@@ -10,7 +10,23 @@
   `test_persist.py` (2) y `test_backfill_predictions.py` (1). Causa: esperan base vacía y hay
   109 equipos reales. Es la deuda P2 #12, no un bug del código. Sin Docker, los tests de
   integración dan `ERROR` de conexión.
-- No verificado desde el 25/11: Bedrock (P0 #1), ClickUp (P0 #3), cifras de log-loss y backfill.
+- **E2E verificado el 14/12 con Chrome automatizado** (frontend :3000, API :8000, Bedrock real, base con datos reales):
+  lista (4 partidos) → ficha (señales + explicación con 5 evidencias enlazadas) → pregunta de seguimiento
+  (Bedrock responde) → panel de track record (Premier: 50 partidos, acierto 1X2 46%). 0 errores de consola.
+  Bedrock operativo con llaves nuevas (P0 #1 resuelto). Backfill repoblado: 248 predicciones.
+- Para la demo hay 4 partidos locales: 3 de la Premier (Arsenal-City, Liverpool-Chelsea, United-Tottenham, con
+  evidencia del Guardian ingestada por RSS) y AC Milan-Atalanta (sin evidencia: el RSS es solo Premier).
+  Los fixtures se crearon con un script temporal; no están en el repo. Kickoffs a +10/14/18 h: caducan.
+- **Frontend corregido (sin commit):** respuestas en markdown renderizadas (`components/Markdown.tsx`,
+  react-markdown + remark-gfm, sin HTML crudo), nombres de equipo legibles (`lib/format.ts`; el slug sigue en
+  la API, P2 #16), "versiones". Añadido `vitest.config.mts` (alias `@` y jsx). 58 pruebas, lint y tsc limpios.
+- **Bug nuevo (P2):** `reindex_rag` falla con "Event loop is closed" (dos `asyncio.run` con el engine compartido).
+  `ingest_news` por separado funciona.
+- **Pulido de UI/UX (14/12):** barra 1X2 proporcional (antes eran tercios), líder según el % redondeado que ve
+  el usuario, "Confianza baja", ficha sin hueco, skeletons oscuros, entradas escalonadas y feedback al pulsar
+  (respeta `prefers-reduced-motion`), evidencia con icono de enlace, 6 eyebrows redundantes fuera, día del
+  partido en vez de 01/02, 0 desbordes a 390 px. 62 pruebas frontend. Ver `frontend/lib/format.ts`.
+- Pendiente: la explicación inicial sale a menudo como plantilla genérica (parece el fallback de groundedness).
 
 Para Rodrigo (Product Owner / Scrum Master). Verificado contra el código de `develop` + rama
 `data/5-ligas-reales`, contra el sistema levantado en local y contra la Definition of Sprint Done de
