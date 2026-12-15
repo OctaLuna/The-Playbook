@@ -1,5 +1,17 @@
 # STATE — The Playbook (actualizado 2026-12-14)
 
+## Post-defensa (14/12)
+
+- **La defensa se hizo.** El tribunal observó que **todo debe estar desplegado** y aún pueden revisarlo.
+  Es la brecha P1 #9 (ningún RF, tarea ni sprint cubría el despliegue). Siguiente trabajo: `005-despliegue`.
+- Estado verificado: backend 243 passed / 1 skipped, frontend 62, `audit:sdd` 39 RF / 128 tareas / 0 errores.
+  PR #43 con todo lo de la rama; árbol limpio.
+- Bedrock operativo (P0 #1 resuelto). Guarda de contradicción afinada (falso positivo con "36 % victoria local").
+- Demo reproducible: `python -m ml.data.demo_fixture --apply --partido local:visitante[:horas]` (repetible; reprograma
+  los que ya tienen predicción). Los kickoffs de demo caducan.
+- Sigue pendiente: muestra T022 (N=10) con datos reales, evidencia de quickstarts en ClickUp, retro,
+  calibración (P1 #7), cuotas (P1 #10), calendario real (P1 #8), bug de `reindex_rag` (P2).
+
 ## Verificación del 14/12 (contra git, tasks.md y tests)
 
 - `tasks.md`: 39+28+26+34 = **127/127** `[x]`; `npm run audit:sdd`: 39 RF, 127 tareas, 0 errores.
