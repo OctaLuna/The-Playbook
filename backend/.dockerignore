@@ -1,0 +1,16 @@
+# Fuera de la imagen: secretos, datos crudos, artefactos locales y pruebas.
+.env
+.env.*
+!.env.example
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+*.egg-info
+mlruns
+mlflow.db
+mlflow.log
+ml/data/raw
+tests

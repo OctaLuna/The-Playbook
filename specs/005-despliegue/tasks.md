@@ -16,12 +16,12 @@ las ejecuta una persona en el portal del proveedor o en la máquina; dejan evide
 - [x] T008 Confirmar que T001-T005 y T007 fallan (fase Red) y que T006 pasa por la razón correcta antes de continuar — [Art. III]
 
 ## Grupo 2 — Imágenes y composición (hace pasar el Grupo 1)
-- [ ] T009 Ampliar `/health` en `backend/app/main.py` para consultar base de datos y caché con tiempo máximo de 2 s y devolver 503 si alguna falla; debe hacer pasar T001 — [RF-012]
-- [ ] T010 [P] Crear `backend/Dockerfile` y `backend/.dockerignore`: una imagen con dependencias fijadas, sin `.env` ni datos crudos dentro, usuario sin privilegios — [RF-010, RF-006]
-- [ ] T011 [P] Crear `frontend/Dockerfile` y `frontend/.dockerignore`, y activar `output: "standalone"` en `frontend/next.config.ts`; `NEXT_PUBLIC_API_URL` como `ARG` de build y `NEXT_PUBLIC_DEMO_MODE=false` — [RF-002]
-- [ ] T012 Crear `infra/docker-compose.prod.yml`: `postgres` (pgvector), `redis`, `migrate`, `api`, `worker`, `beat`, `frontend` y `caddy`; red interna, volúmenes persistentes, `restart: unless-stopped`, sin `ports` salvo el proxy — [RF-004, RF-007, RF-008, RF-010]
-- [ ] T013 [P] Crear `infra/Caddyfile`: certificado automático para `PUBLIC_HOSTNAME`, redirección de 80 a 443, `/api/*` hacia la API y el resto hacia el frontend — [RF-001, RF-003]
-- [ ] T014 [P] Crear `.env.production.example` en la raíz con los nombres del contrato y ningún valor secreto; confirmar que `.env` sigue ignorado por git — [RF-006]
+- [x] T009 Ampliar `/health` en `backend/app/main.py` para consultar base de datos y caché con tiempo máximo de 2 s y devolver 503 si alguna falla; debe hacer pasar T001 — [RF-012]
+- [x] T010 [P] Crear `backend/Dockerfile` y `backend/.dockerignore`: una imagen con dependencias fijadas, sin `.env` ni datos crudos dentro, usuario sin privilegios — [RF-010, RF-006]
+- [x] T011 [P] Crear `frontend/Dockerfile` y `frontend/.dockerignore`, y activar `output: "standalone"` en `frontend/next.config.ts`; `NEXT_PUBLIC_API_URL` como `ARG` de build y `NEXT_PUBLIC_DEMO_MODE=false` — [RF-002]
+- [x] T012 Crear `infra/docker-compose.prod.yml`: `postgres` (pgvector), `redis`, `migrate`, `api`, `worker`, `beat`, `frontend` y `caddy`; red interna, volúmenes persistentes, `restart: unless-stopped`, sin `ports` salvo el proxy — [RF-004, RF-007, RF-008, RF-010]
+- [x] T013 [P] Crear `infra/Caddyfile`: certificado automático para `PUBLIC_HOSTNAME`, redirección de 80 a 443, `/api/*` hacia la API y el resto hacia el frontend — [RF-001, RF-003]
+- [x] T014 [P] Crear `.env.production.example` en la raíz con los nombres del contrato y ningún valor secreto; confirmar que `.env` sigue ignorado por git — [RF-006]
 
 ## Grupo 3 — Operación
 - [ ] T015 Crear `infra/scripts/deploy.sh`: actualizar el código, reconstruir, ejecutar `migrate` y levantar los servicios; falla si las migraciones fallan antes de atender tráfico — [RF-008]

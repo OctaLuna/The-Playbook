@@ -1,0 +1,15 @@
+# Entrada web única (specs/005-despliegue, RF-001 y RF-003).
+# Caddy pide y renueva solo el certificado del nombre público y redirige HTTP a HTTPS.
+{$PUBLIC_HOSTNAME} {
+	encode zstd gzip
+
+	# La API y la comprobación de salud; todo lo demás es el frontend.
+	@api path /api/* /health
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
