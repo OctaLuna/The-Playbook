@@ -22,20 +22,20 @@ propio historial de aciertos** para que cualquiera pueda auditarlo.
 
 ## Estado
 
-🚧 **Fase de especificación.** No hay código todavía. Las tres features del MVP están
-completamente especificadas y planificadas; el siguiente paso es escribir las pruebas de
-contrato de `001-prediccion-partido` y verlas fallar.
+**En línea y funcionando:** https://theplaybook.northcentralus.cloudapp.azure.com
+
+Lista de partidos reales de la semana con predicción, ficha con explicación y noticias citadas,
+y panel público de track record de las cinco ligas. Despliegue y operación en
+[`docs/operaciones/despliegue.md`](docs/operaciones/despliegue.md).
 
 | Feature | Estado |
 |---|---|
-| [001 — Predicción de partido](specs/001-prediccion-partido/spec.md) | Especificado |
-| [002 — Explicación en lenguaje natural](specs/002-explicacion-lenguaje-natural/spec.md) | Especificado |
-| [003 — Track record público](specs/003-track-record-publico/spec.md) | Especificado |
-| [004 — Interfaz web](specs/004-interfaz-web/spec.md) | Especificado |
-
-El primer trabajo es el **Grupo 0** de [`001/tasks.md`](specs/001-prediccion-partido/tasks.md):
-levantar el stack (docker-compose, app FastAPI, Alembic, fixtures) para que las pruebas de
-contrato se puedan escribir.
+| [001 — Predicción de partido](specs/001-prediccion-partido/spec.md) | Implementado |
+| [002 — Explicación en lenguaje natural](specs/002-explicacion-lenguaje-natural/spec.md) | Implementado |
+| [003 — Track record público](specs/003-track-record-publico/spec.md) | Implementado |
+| [004 — Interfaz web](specs/004-interfaz-web/spec.md) | Implementado |
+| [005 — Despliegue](specs/005-despliegue/spec.md) | En línea |
+| [006 — Datos reales vigentes](specs/006-datos-reales-vigentes/spec.md) | En línea |
 
 ## Cómo está organizado
 

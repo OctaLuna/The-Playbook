@@ -107,6 +107,57 @@ def planificar_fixture_demo(
     return DemoFixturePlan(match_id=match_id, home=home, away=away, kickoff=kickoff)
 
 
+def parsear_par(texto: str) -> tuple[str, str, float | None]:
+    """`local:visitante[:horas]` -> (local, visitante, horas desde ahora o None)."""
+    partes = texto.split(":")
+    formato = f"Par inválido '{texto}': usa local:visitante[:horas]"
+    if len(partes) not in (2, 3) or not partes[0].strip() or not partes[1].strip():
+        raise ValueError(formato)
+    horas: float | None = None
+    if len(partes) == 3:
+        try:
+            horas = float(partes[2])
+        except ValueError:
+            raise ValueError(formato) from None
+    return partes[0].strip(), partes[1].strip(), horas
+
+
+def planificar_pares(
+    equipos: list[Equipo],
+    pares: list[tuple[str, str, float | None]],
+    *,
+    ahora: datetime | None = None,
+) -> list[DemoFixturePlan]:
+    """Plan de varios partidos de demo entre equipos que ya existen, de la misma liga.
+
+    Sin horas explícitas, los kickoffs se escalonan: 12 h, 16 h, 20 h... desde ahora."""
+    por_nombre = {team.nombre: team for team in equipos}
+    base = (ahora or datetime.now(UTC)).astimezone(UTC)
+    planes: list[DemoFixturePlan] = []
+    for indice, (nombre_local, nombre_visita, horas) in enumerate(pares):
+        for nombre in (nombre_local, nombre_visita):
+            if nombre not in por_nombre:
+                raise ValueError(f"Equipo '{nombre}' no existe en la base.")
+        if nombre_local == nombre_visita:
+            raise ValueError(f"'{nombre_local}' no puede jugar contra sí mismo.")
+        home, away = por_nombre[nombre_local], por_nombre[nombre_visita]
+        if home.liga != away.liga:
+            raise ValueError(f"{nombre_local} y {nombre_visita} deben ser de la misma liga.")
+        espera = horas if horas is not None else 12 + 4 * indice
+        planes.append(
+            DemoFixturePlan(
+                match_id=uuid5(
+                    NAMESPACE_URL,
+                    f"the-playbook-demo:{home.liga.value}:{home.id}:{away.id}",
+                ),
+                home=home,
+                away=away,
+                kickoff=base + timedelta(hours=espera),
+            )
+        )
+    return planes
+
+
 async def cargar_datos_y_planificar(
     session: AsyncSession, *, ahora: datetime | None = None
 ) -> DemoFixturePlan:
@@ -128,8 +179,12 @@ async def cargar_datos_y_planificar(
 
 
 async def crear_o_reutilizar_fixture(
-    session: AsyncSession, plan: DemoFixturePlan
+    session: AsyncSession, plan: DemoFixturePlan, *, reprogramar: bool = False
 ) -> tuple[Partido, bool]:
+    """Crea el partido de demo o reutiliza el existente (mismo UUID).
+
+    Con `reprogramar=True` un fixture que ya tiene predicción vuelve a ser "próximo": se mueve su
+    kickoff sin regenerar la predicción (los kickoffs de demo caducan y hay que refrescarlos)."""
     existing = await session.get(Partido, plan.match_id)
     if existing is not None:
         if existing.goles_local is not None or existing.goles_visitante is not None:
@@ -138,6 +193,9 @@ async def crear_o_reutilizar_fixture(
             select(Predicción.id).where(Predicción.partido_id == existing.id)
         )
         if prediction_result.scalar_one_or_none() is not None:
+            if reprogramar:
+                existing.fecha_kickoff = plan.kickoff
+                existing.estado = EstadoPartido.PROGRAMADO
             return existing, False
         existing.fecha_kickoff = plan.kickoff
         existing.estado = EstadoPartido.PROGRAMADO
@@ -162,6 +220,33 @@ def validar_base_local(database_url: str) -> None:
     host = make_url(database_url).host
     if host not in {"localhost", "127.0.0.1", "::1"}:
         raise ValueError("Este comando solo escribe en una base local (localhost/127.0.0.1/::1).")
+
+
+async def ejecutar_pares(*, aplicar: bool, pares: list[tuple[str, str, float | None]]) -> None:
+    """Crea (o reprograma) varios partidos de demo entre equipos existentes."""
+    settings = get_settings()
+    validar_base_local(settings.database_url)
+    async with async_session_factory() as session, session.begin():
+        equipos = list((await session.execute(select(Equipo))).scalars())
+        planes = planificar_pares(equipos, pares)
+        for plan in planes:
+            if not aplicar:
+                logger.info(
+                    "Preflight OK: %s vs %s, kickoff %s. Repite con --apply para guardar.",
+                    plan.home.nombre,
+                    plan.away.nombre,
+                    plan.kickoff.isoformat(),
+                )
+                continue
+            fixture, creado = await crear_o_reutilizar_fixture(session, plan, reprogramar=True)
+            logger.info(
+                "%s fixture demo %s vs %s, kickoff %s, id %s",
+                "Creado" if creado else "Reprogramado",
+                plan.home.nombre,
+                plan.away.nombre,
+                fixture.fecha_kickoff.isoformat(),
+                fixture.id,
+            )
 
 
 async def ejecutar(*, aplicar: bool) -> None:
@@ -198,10 +283,22 @@ def main() -> None:
     parser.add_argument(
         "--apply", action="store_true", help="Persist the local demo fixture after preflight."
     )
+    parser.add_argument(
+        "--partido",
+        action="append",
+        default=[],
+        metavar="LOCAL:VISITANTE[:HORAS]",
+        help="Partido de demo entre dos equipos existentes de la misma liga (repetible). "
+        "Sin esta opción se elige un par automáticamente.",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
-        asyncio.run(ejecutar(aplicar=args.apply))
+        if args.partido:
+            pares = [parsear_par(texto) for texto in args.partido]
+            asyncio.run(ejecutar_pares(aplicar=args.apply, pares=pares))
+        else:
+            asyncio.run(ejecutar(aplicar=args.apply))
     except ValueError as exc:
         parser.error(str(exc))
 

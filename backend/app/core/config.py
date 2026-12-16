@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     news_api_key: str | None = None
     news_rss_feeds: str = ""
+    temporada_actual: str = "2026-27"
     rag_groundedness_alert_threshold: float | None = Field(default=None, ge=0, le=1)
 
     @field_validator("cors_origins")

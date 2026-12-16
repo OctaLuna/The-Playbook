@@ -108,12 +108,9 @@ def entrenar_y_predecir(
         raise ValueError("El histórico no cubre tres resultados en el split cronológico.")
 
     parametros_dc = entrenar_dixon_coles(entrenamiento)
-    equipos_entrenados = set(parametros_dc.alpha)
-    partidos_objetivo = [
-        match
-        for match in partidos_objetivo
-        if {match.equipo_local_id, match.equipo_visitante_id} <= equipos_entrenados
-    ]
+    # RF-010: un equipo ausente del entrenamiento (p. ej. recién ascendido) no
+    # se descarta: Dixon-Coles le asigna la fuerza promedio y XGBoost recibe
+    # NaN en sus features de fuerza, que maneja de forma nativa.
     if not partidos_objetivo:
         return {}
     fuerza = {

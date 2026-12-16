@@ -21,6 +21,8 @@ Ver `test_build.py` para el contrato completo.
 from __future__ import annotations
 
 import statistics
+from bisect import bisect_left
+from collections import defaultdict
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -68,6 +70,48 @@ def _jugados_antes(partidos: list[Partido], equipo_id: UUID, antes_de: datetime)
         key=lambda p: p.fecha_kickoff,
         reverse=True,
     )
+
+
+class _IndiceHistorial:
+    """Índice por equipo y por pareja de los partidos jugados, ordenados por kickoff.
+
+    Da exactamente lo mismo que `_jugados_antes`/`_historial_h2h` pero sin recorrer
+    toda la lista por cada partido: con miles de partidos reales el armado del feature
+    set era cuadrático y tardaba decenas de segundos.
+    """
+
+    def __init__(self, partidos: list[Partido]) -> None:
+        # Mismo orden que `_jugados_antes`: más reciente primero y, ante empate de
+        # kickoff, el orden de entrada (sort estable).
+        jugados = sorted(
+            (p for p in partidos if p.estado == EstadoPartido.JUGADO),
+            key=lambda p: p.fecha_kickoff,
+            reverse=True,
+        )
+        self._por_equipo: dict[UUID, list[Partido]] = defaultdict(list)
+        self._por_pareja: dict[frozenset[UUID], list[Partido]] = defaultdict(list)
+        for p in jugados:
+            self._por_equipo[p.equipo_local_id].append(p)
+            self._por_equipo[p.equipo_visitante_id].append(p)
+            self._por_pareja[frozenset((p.equipo_local_id, p.equipo_visitante_id))].append(p)
+        # Kickoffs en orden ascendente para poder usar `bisect`.
+        self._kickoffs_equipo = {
+            k: [p.fecha_kickoff for p in reversed(v)] for k, v in self._por_equipo.items()
+        }
+        self._kickoffs_pareja = {
+            k: [p.fecha_kickoff for p in reversed(v)] for k, v in self._por_pareja.items()
+        }
+
+    def jugados_antes(self, equipo_id: UUID, antes_de: datetime) -> list[Partido]:
+        lista = self._por_equipo.get(equipo_id, [])
+        no_anteriores = len(lista) - bisect_left(self._kickoffs_equipo.get(equipo_id, []), antes_de)
+        return lista[no_anteriores:]
+
+    def h2h(self, local_id: UUID, visitante_id: UUID, antes_de: datetime) -> list[Partido]:
+        clave = frozenset((local_id, visitante_id))
+        lista = self._por_pareja.get(clave, [])
+        no_anteriores = len(lista) - bisect_left(self._kickoffs_pareja.get(clave, []), antes_de)
+        return lista[no_anteriores:][:VENTANA_H2H]
 
 
 def _puntos(partido: Partido, equipo_id: UUID) -> int:
@@ -138,15 +182,14 @@ def construir_feature_set(
 ) -> pd.DataFrame:
     """Arma el feature set cerrado de XGBoost — una fila por partido de `partidos`."""
     fuerza_dixon_coles = fuerza_dixon_coles or {}
+    indice = _IndiceHistorial(partidos)
     filas = []
 
     for partido in partidos:
-        hist_local = _jugados_antes(partidos, partido.equipo_local_id, partido.fecha_kickoff)
-        hist_visitante = _jugados_antes(
-            partidos, partido.equipo_visitante_id, partido.fecha_kickoff
-        )
-        historial_h2h = _historial_h2h(
-            partidos, partido.equipo_local_id, partido.equipo_visitante_id, partido.fecha_kickoff
+        hist_local = indice.jugados_antes(partido.equipo_local_id, partido.fecha_kickoff)
+        hist_visitante = indice.jugados_antes(partido.equipo_visitante_id, partido.fecha_kickoff)
+        historial_h2h = indice.h2h(
+            partido.equipo_local_id, partido.equipo_visitante_id, partido.fecha_kickoff
         )
 
         goles_favor_local, goles_contra_local = _goles_recientes(

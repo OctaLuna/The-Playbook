@@ -118,3 +118,29 @@ def test_cargar_partidos_csv_lee_todas_las_filas_del_archivo(tmp_path) -> None:
     assert len(registros) == 2
     assert registros[0].equipo_local_raw == "Man United"
     assert registros[1].equipo_visitante_raw == "Liverpool"
+
+
+def test_columna_time_se_lee_como_hora_del_reino_unido_y_pasa_a_utc() -> None:
+    """006 RF-001: Football-Data informa `Time` en hora del Reino Unido, también para LaLiga."""
+    from ml.data.loader import parsear_fila
+
+    fila = {**_FILA_BASE, "Date": "15/08/2026", "Time": "18:30"}
+    registro = parsear_fila(fila, Liga.LALIGA)
+
+    # 18:30 Europe/London (BST, UTC+1) == 17:30 UTC; no las 15:00 convencionales.
+    assert registro.fecha_kickoff.astimezone(UTC).isoformat() == "2026-08-15T17:30:00+00:00"
+
+
+def test_time_vacio_conserva_la_hora_convencional_de_la_liga() -> None:
+    from ml.data.loader import parsear_fila
+
+    registro = parsear_fila({**_FILA_BASE, "Time": ""}, Liga.PREMIER_LEAGUE)
+
+    assert registro.fecha_kickoff.astimezone(UTC).isoformat() == "2024-08-17T14:00:00+00:00"
+
+
+def test_time_con_formato_invalido_falla_explicito() -> None:
+    from ml.data.loader import FilaPartidoInvalidaError, parsear_fila
+
+    with pytest.raises(FilaPartidoInvalidaError):
+        parsear_fila({**_FILA_BASE, "Time": "tarde"}, Liga.PREMIER_LEAGUE)

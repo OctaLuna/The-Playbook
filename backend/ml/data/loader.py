@@ -34,6 +34,9 @@ _ZONA_HORARIA_POR_LIGA: dict[Liga, str] = {
     Liga.LIGUE_1: "Europe/Paris",
 }
 
+# Football-Data.co.uk informa `Time` en hora del Reino Unido para todas las ligas.
+_ZONA_HORARIA_REINO_UNIDO = "Europe/London"
+
 # Football-Data.co.uk usa dd/mm/yyyy en temporadas recientes y dd/mm/yy en las viejas.
 _FORMATOS_FECHA = ("%d/%m/%Y", "%d/%m/%y")
 
@@ -53,7 +56,9 @@ class RegistroPartido:
     goles_visitante: int
 
 
-def _parsear_fecha(fecha_cruda: str, liga: Liga) -> datetime:
+def _parsear_fecha(fecha_cruda: str, liga: Liga, hora_cruda: str = "") -> datetime:
+    """Fecha del CSV a UTC. Con `Time` informado (hora del Reino Unido) se usa esa hora;
+    sin ella, las 15:00 locales convencionales de la liga."""
     for formato in _FORMATOS_FECHA:
         try:
             fecha = datetime.strptime(fecha_cruda, formato)
@@ -62,6 +67,16 @@ def _parsear_fecha(fecha_cruda: str, liga: Liga) -> datetime:
             continue
     else:
         raise FilaPartidoInvalidaError(f"Fecha irreconocible: {fecha_cruda!r}")
+
+    if hora_cruda.strip():
+        try:
+            hora_uk = datetime.strptime(hora_cruda.strip(), "%H:%M")
+        except ValueError as error:
+            raise FilaPartidoInvalidaError(f"Hora irreconocible: {hora_cruda!r}") from error
+        zona_uk = ZoneInfo(_ZONA_HORARIA_REINO_UNIDO)
+        return fecha.replace(hour=hora_uk.hour, minute=hora_uk.minute, tzinfo=zona_uk).astimezone(
+            UTC
+        )
 
     zona = ZoneInfo(_ZONA_HORARIA_POR_LIGA[liga])
     hora, minuto = _HORA_KICKOFF_CONVENCIONAL
@@ -73,7 +88,7 @@ def parsear_fila(fila: dict[str, str], liga: Liga) -> RegistroPartido:
     """Parsea una fila cruda de un CSV de Football-Data.co.uk a un `RegistroPartido`."""
     try:
         return RegistroPartido(
-            fecha_kickoff=_parsear_fecha(fila["Date"], liga),
+            fecha_kickoff=_parsear_fecha(fila["Date"], liga, fila.get("Time") or ""),
             equipo_local_raw=fila["HomeTeam"],
             equipo_visitante_raw=fila["AwayTeam"],
             goles_local=int(fila["FTHG"]),

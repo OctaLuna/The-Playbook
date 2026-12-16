@@ -20,6 +20,7 @@ del mismo grupo (no comparten archivos ni dependen entre sí).
 - [x] B07 `backend/app/main.py`: app FastAPI mínima con `/health`, que hace pasar B06. Sin lógica de negocio — [Art. I]
 - [x] B08 `backend/alembic.ini` y `backend/alembic/env.py` apuntando al metadata declarativo, con una revisión inicial vacía que habilite `CREATE EXTENSION vector` — [Art. IX]
 - [x] B09 Verificar el arranque completo: `docker compose -f infra/docker-compose.yml up -d` levanta, `pytest` corre, `GET /health` responde 200, y `alembic upgrade head` aplica sin error — [Art. IX]
+- [x] B10 Aislar la base de tests: `backend/conftest.py` redirige la suite a `<base>_test` (o `TEST_DATABASE_URL`) antes de crear el engine, la crea y migra si no existe, y rechaza cualquier base que no termine en `_test`. Pruebas en `backend/tests/unit/test_base_de_tests.py` — [Art. IX]
 
 ## Grupo 1 — Contratos y pruebas (test-first)
 - [x] T001 [P] Prueba de contrato GET `/api/leagues` en `backend/tests/contract/test_leagues.py` — [RF-008]

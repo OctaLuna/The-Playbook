@@ -31,6 +31,11 @@ async def upcoming_match_exists(now: datetime | None = None) -> bool:
 @shared_task(name="workers.tasks.reindex_rag.reindex_rag")
 def reindex_rag() -> dict[str, int | str]:
     """Re-fetch configured sources only when matches enter the 24-hour window."""
-    if not asyncio.run(upcoming_match_exists()):
-        return {"updated": 0, "status": "no_upcoming_matches"}
-    return {"updated": asyncio.run(ingest_news_once()), "status": "reindexed"}
+
+    async def run() -> dict[str, int | str]:
+        # Un solo loop: el engine async queda atado al loop que lo usa primero.
+        if not await upcoming_match_exists():
+            return {"updated": 0, "status": "no_upcoming_matches"}
+        return {"updated": await ingest_news_once(), "status": "reindexed"}
+
+    return asyncio.run(run())

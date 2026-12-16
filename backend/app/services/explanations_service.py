@@ -240,8 +240,15 @@ def _contains_prediction_contradiction(text: str, prediction: Predicción) -> bo
         ),
     }
     for phrases in outcome_phrases.values():
-        if any(phrase in normalized for phrase in phrases):
-            return True
+        for phrase in phrases:
+            for start in _occurrences(normalized, phrase):
+                # "36,3 % victoria local" describe una probabilidad; no afirma un ganador.
+                # Solo las frases nominales se eximen: "ganará el local" sigue siendo afirmación.
+                if phrase.startswith("victoria") and _describes_probability(
+                    normalized, start, start + len(phrase)
+                ):
+                    continue
+                return True
     for raw_percent in re.findall(r"(?<!\d)(\d{1,3}(?:[.,]\d+)?)\s*%", normalized):
         percent = float(raw_percent.replace(",", ".")) / 100
         if not any(
@@ -311,3 +318,26 @@ async def responder_seguimiento(
     )
     await session.commit()
     return result
+
+
+_PROBABILITY_WINDOW = 25
+_DECIMAL_SEPARATOR = re.compile(r"(?<=\d)[.,](?=\d)")
+_SENTENCE_END = re.compile(r"[.!?\n]")
+
+
+def _occurrences(text: str, phrase: str):
+    start = text.find(phrase)
+    while start != -1:
+        yield start
+        start = text.find(phrase, start + 1)
+
+
+def _describes_probability(text: str, start: int, end: int) -> bool:
+    """True si un porcentaje acompaña a la frase dentro de la misma oración (±25 caracteres).
+
+    Los separadores decimales ("36.3", "36,3") se quitan para que no cuenten como fin de oración."""
+    before = _DECIMAL_SEPARATOR.sub("", text[max(0, start - _PROBABILITY_WINDOW) : start])
+    after = _DECIMAL_SEPARATOR.sub("", text[end : end + _PROBABILITY_WINDOW])
+    percent_before = "%" in before and not _SENTENCE_END.search(before.rsplit("%", 1)[1])
+    percent_after = "%" in after and not _SENTENCE_END.search(after.split("%", 1)[0])
+    return percent_before or percent_after

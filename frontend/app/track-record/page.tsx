@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Cargando } from "@/components/estado/Cargando";
 import { Error as ErrorState } from "@/components/estado/Error";
 import { Vacio } from "@/components/estado/Vacio";
+import { etiquetaLiga, etiquetaVersiones, nombreEquipo } from "@/lib/format";
 import {
   useLeagues,
   useTrackRecord,
@@ -88,10 +89,6 @@ function TrackRecordContent() {
       <main className="min-h-[calc(100vh-76px)] bg-[#101c18] px-5 py-12 text-[#f4f0e6]">
         <div className="mx-auto max-w-6xl">
           <div className="mb-12 max-w-3xl">
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.28em] text-[#b49a62]">
-              Historial
-            </p>
-
             <h1 className="font-serif text-5xl leading-[0.95] tracking-[-0.04em] text-[#f4f0e6] sm:text-7xl">
               Historial público
               <br />
@@ -217,10 +214,6 @@ function TrackRecordContent() {
         <section className="overflow-hidden rounded-sm border border-[#2d4038] bg-[#17352b]">
           <div className="grid lg:grid-cols-[1.4fr_1fr]">
             <div className="p-7 sm:p-10 lg:p-12">
-              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#b49a62]">
-                Historial
-              </p>
-
               <h1 className="mt-4 font-serif text-4xl leading-tight text-[#f4f0e6] sm:text-6xl">
                 {leagueName}
               </h1>
@@ -266,7 +259,7 @@ function TrackRecordContent() {
                 </p>
 
                 <p className="mt-1 text-sm text-[#aeb6b0]">
-                  versión{data.model_versions.length === 1 ? "" : "es"}
+                  {etiquetaVersiones(data.model_versions.length)}
                 </p>
               </div>
 
@@ -302,10 +295,6 @@ function TrackRecordContent() {
 
         <section className="mt-14">
           <div className="mb-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b49a62]">
-              Rendimiento por mercado
-            </p>
-
             <h2 className="mt-2 font-serif text-3xl text-[#f4f0e6] sm:text-4xl">
               Rendimiento por mercado
             </h2>
@@ -387,10 +376,6 @@ function TrackRecordContent() {
         <section className="mt-16">
           <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b49a62]">
-                Partido a partido
-              </p>
-
               <h2 className="mt-2 font-serif text-3xl text-[#f4f0e6] sm:text-4xl">
                 Detalle de partidos
               </h2>
@@ -414,11 +399,11 @@ function TrackRecordContent() {
                   key={match.match_id}
                   className="border border-[#2d4038] bg-[#182922]"
                 >
-                  <div className="grid lg:grid-cols-[1.2fr_0.8fr]">
+                  <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1.2fr_0.8fr]">
                     <div className="p-6 sm:p-7">
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="text-[11px] uppercase tracking-[0.16em] text-[#8f9a94]">
-                          {match.league}
+                          {etiquetaLiga(match.league)}
                         </span>
 
                         <span className="h-1 w-1 rounded-full bg-[#b49a62]" />
@@ -431,7 +416,7 @@ function TrackRecordContent() {
                       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
                         <div>
                           <p className="font-serif text-xl text-[#f4f0e6] sm:text-2xl">
-                            {match.home_team}
+                            {nombreEquipo(match.home_team)}
                           </p>
 
                           <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#8f9a94]">
@@ -452,7 +437,7 @@ function TrackRecordContent() {
 
                         <div className="text-right">
                           <p className="font-serif text-xl text-[#f4f0e6] sm:text-2xl">
-                            {match.away_team}
+                            {nombreEquipo(match.away_team)}
                           </p>
 
                           <p className="mt-1 text-xs uppercase tracking-[0.14em] text-[#8f9a94]">
@@ -467,7 +452,7 @@ function TrackRecordContent() {
                             Versión del modelo
                           </p>
 
-                          <span className="text-xs text-[#aeb6b0]">
+                          <span className="break-all text-xs text-[#aeb6b0]">
                             {match.model_version}
                           </span>
                         </div>
@@ -475,7 +460,7 @@ function TrackRecordContent() {
                     </div>
 
                     <div className="border-t border-[#2d4038] lg:border-l lg:border-t-0">
-                      <div className="grid grid-cols-3 border-b border-[#2d4038]">
+                      <div className="grid grid-cols-[repeat(3,minmax(0,1fr))] border-b border-[#2d4038]">
                         <div className="border-r border-[#2d4038] p-4">
                           <p className="text-[10px] uppercase tracking-[0.14em] text-[#8f9a94]">
                             1X2

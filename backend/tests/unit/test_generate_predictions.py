@@ -9,12 +9,12 @@ from app.models.partido import EstadoPartido, Liga, Partido
 from workers.tasks.generate_predictions import dentro_ventana_prediccion
 
 
-def test_prediction_window_is_open_only_during_last_24_hours() -> None:
+def test_prediction_window_is_open_only_during_next_7_days() -> None:
     now = datetime(2026, 10, 25, 12, tzinfo=UTC)
 
-    assert dentro_ventana_prediccion(now + timedelta(hours=24), now) is True
-    assert dentro_ventana_prediccion(now + timedelta(hours=23, minutes=59), now) is True
-    assert dentro_ventana_prediccion(now + timedelta(hours=24, seconds=1), now) is False
+    assert dentro_ventana_prediccion(now + timedelta(days=7), now) is True
+    assert dentro_ventana_prediccion(now + timedelta(days=6, hours=23, minutes=59), now) is True
+    assert dentro_ventana_prediccion(now + timedelta(days=7, seconds=1), now) is False
     assert dentro_ventana_prediccion(now - timedelta(seconds=1), now) is False
 
 
@@ -44,7 +44,7 @@ async def test_worker_persists_one_prediction_for_each_eligible_match(
         liga=Liga.PREMIER_LEAGUE,
         equipo_local_id=home.id,
         equipo_visitante_id=away.id,
-        fecha_kickoff=now + timedelta(hours=30),
+        fecha_kickoff=now + timedelta(days=8),
         estado=EstadoPartido.PROGRAMADO,
     )
     db_session.add_all([eligible, outside])

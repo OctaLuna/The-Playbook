@@ -8,9 +8,10 @@ export function Cargando() {
       aria-label="Cargando contenido"
       className="space-y-4"
     >
-      <Skeleton className="h-8 w-1/3" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+      <Skeleton className="h-9 w-1/3" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-32 w-full" />
     </div>
   );
 }

@@ -47,11 +47,18 @@ def tasas_esperadas(
     parametros: ParametrosDixonColes, equipo_local_id: UUID, equipo_visitante_id: UUID
 ) -> tuple[float, float]:
     """`λ` (goles esperados del local) = `exp(alpha_i + beta_j + gamma)`;
-    `μ` (visitante) = `exp(alpha_j + beta_i)` (ml-design.md §3)."""
-    alpha_local = parametros.alpha[equipo_local_id]
-    beta_local = parametros.beta[equipo_local_id]
-    alpha_visitante = parametros.alpha[equipo_visitante_id]
-    beta_visitante = parametros.beta[equipo_visitante_id]
+    `μ` (visitante) = `exp(alpha_j + beta_i)` (ml-design.md §3).
+
+    Un equipo ausente del entrenamiento (p. ej. recién ascendido) entra con
+    ataque y defensa promedio de la liga en vez de romper la predicción
+    (RF-010: se predice igual y el aviso `low_data_warning` lo marca).
+    """
+    alpha_promedio = float(np.mean(list(parametros.alpha.values())))
+    beta_promedio = float(np.mean(list(parametros.beta.values())))
+    alpha_local = parametros.alpha.get(equipo_local_id, alpha_promedio)
+    beta_local = parametros.beta.get(equipo_local_id, beta_promedio)
+    alpha_visitante = parametros.alpha.get(equipo_visitante_id, alpha_promedio)
+    beta_visitante = parametros.beta.get(equipo_visitante_id, beta_promedio)
 
     lam = np.exp(alpha_local + beta_visitante + parametros.gamma)
     mu = np.exp(alpha_visitante + beta_local)

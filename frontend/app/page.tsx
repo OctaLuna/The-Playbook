@@ -8,6 +8,7 @@ import { Cargando } from "@/components/estado/Cargando";
 import { Error as ErrorState } from "@/components/estado/Error";
 import { Vacio } from "@/components/estado/Vacio";
 import { useLeagues, useUpcomingMatches } from "@/lib/api/hooks";
+import { nombreEquipo } from "@/lib/format";
 
 function formatKickoff(kickoffAt: string) {
   return new Intl.DateTimeFormat("es-BO", {
@@ -19,11 +20,14 @@ function formatKickoff(kickoffAt: string) {
   }).format(new Date(kickoffAt));
 }
 
-function formatDate(kickoffAt: string) {
-  return new Intl.DateTimeFormat("es-BO", {
-    day: "2-digit",
-    month: "short",
-  }).format(new Date(kickoffAt));
+function dayOf(kickoffAt: string) {
+  return new Intl.DateTimeFormat("es-BO", { day: "numeric" }).format(new Date(kickoffAt));
+}
+
+function monthOf(kickoffAt: string) {
+  return new Intl.DateTimeFormat("es-BO", { month: "short" })
+    .format(new Date(kickoffAt))
+    .replace(".", "");
 }
 
 function leagueLabel(league: string) {
@@ -110,10 +114,6 @@ function HomeContent() {
 
         <div className="relative mx-auto max-w-6xl px-5 pb-14 pt-12 sm:px-8 sm:pb-20 sm:pt-16">
           <div className="max-w-3xl">
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.32em] text-[#b49a62]">
-              Inteligencia futbolística
-            </p>
-
             <h1 className="font-serif text-5xl leading-[0.95] tracking-[-0.04em] text-[#f4f0e6] sm:text-7xl">
               Partidos de la
               <br />
@@ -129,7 +129,7 @@ function HomeContent() {
           <div className="mt-12 flex flex-wrap items-center gap-2 border-t border-[#f4f0e6]/10 pt-5">
             <Link
               href="/"
-              className={`rounded-sm border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+              className={`press rounded-sm border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] ${
                 !league
                   ? "border-[#b49a62] bg-[#b49a62] text-[#17221e]"
                   : "border-[#f4f0e6]/15 text-[#c5c9c2] hover:border-[#b49a62]/60 hover:text-[#f4f0e6]"
@@ -142,7 +142,7 @@ function HomeContent() {
               <Link
                 key={item.id}
                 href={`/?league=${encodeURIComponent(item.id)}`}
-                className={`rounded-sm border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                className={`press rounded-sm border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] ${
                   league === item.id
                     ? "border-[#b49a62] bg-[#b49a62] text-[#17221e]"
                     : "border-[#f4f0e6]/15 text-[#c5c9c2] hover:border-[#b49a62]/60 hover:text-[#f4f0e6]"
@@ -158,9 +158,6 @@ function HomeContent() {
       <section className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
         <div className="mb-8 flex flex-col gap-3 border-b border-[#f4f0e6]/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-[#b49a62]">
-              Agenda
-            </p>
             <h2 className="mt-2 font-serif text-3xl text-[#f4f0e6] sm:text-4xl">
               Próximos partidos
             </h2>
@@ -181,17 +178,18 @@ function HomeContent() {
             {matches.map((match, index) => (
               <article
                 key={match.id}
-                className="match-card group relative overflow-hidden rounded-sm border border-[#d8cfbd]/15 bg-[#182922] transition duration-300"
-                              >
+                className="rise match-card group relative overflow-hidden rounded-sm border border-[#d8cfbd]/15 bg-[#182922] transition duration-300"
+                style={{ "--i": Math.min(index, 8) } as React.CSSProperties}
+              >
                 <div className="absolute bottom-0 left-0 top-0 w-1 bg-[#b49a62] opacity-0 transition group-hover:opacity-100" />
 
                 <div className="grid gap-6 p-5 sm:grid-cols-[90px_1fr_auto] sm:items-center sm:p-7">
                   <div className="border-b border-[#f4f0e6]/10 pb-4 sm:border-b-0 sm:border-r sm:pb-0">
-                    <p className="font-serif text-3xl text-[#b49a62]">
-                      {String(index + 1).padStart(2, "0")}
+                    <p className="tabular font-serif text-4xl leading-none text-[#b49a62]">
+                      {dayOf(match.kickoff_at)}
                     </p>
-                    <p className="mt-1 text-xs uppercase tracking-[0.16em] text-[#8f9a94]">
-                      {formatDate(match.kickoff_at)}
+                    <p className="mt-1.5 text-xs uppercase tracking-[0.16em] text-[#8f9a94]">
+                      {monthOf(match.kickoff_at)}
                     </p>
                   </div>
 
@@ -209,9 +207,9 @@ function HomeContent() {
                     </div>
 
                     <h3 className="mt-4 font-serif text-2xl leading-tight text-[#f4f0e6] sm:text-3xl">
-                      {match.home_team}
+                      {nombreEquipo(match.home_team)}
                       <span className="mx-3 text-[#b49a62]">contra</span>
-                      {match.away_team}
+                      {nombreEquipo(match.away_team)}
                     </h3>
 
                     <p className="mt-3 text-sm text-[#aeb6b0]">
@@ -239,7 +237,7 @@ function HomeContent() {
 
                     <Link
                       href={`/partidos/${encodeURIComponent(match.id)}`}
-                      className="mt-5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#f4f0e6] underline decoration-[#b49a62] underline-offset-8 transition hover:text-[#b49a62] focus:outline-none focus:ring-2 focus:ring-[#b49a62]"
+                      className="press mt-5 block text-xs font-semibold uppercase tracking-[0.18em] text-[#f4f0e6] underline decoration-[#b49a62] underline-offset-8 hover:text-[#b49a62] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b49a62]"
                     >
                       Ver partido →
                     </Link>

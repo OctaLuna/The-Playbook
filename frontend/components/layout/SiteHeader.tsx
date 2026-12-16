@@ -41,9 +41,7 @@ export function SiteHeader() {
           </nav>
         </div>
       </header>
-      <div className="football-track pointer-events-none" aria-hidden="true">
-        <span className="football-ball">⚽</span>
-      </div>
+      <div className="kickoff-line pointer-events-none" aria-hidden="true" />
     </>
   );
 }

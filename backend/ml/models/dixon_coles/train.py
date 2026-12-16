@@ -23,10 +23,9 @@ from uuid import UUID
 
 import numpy as np
 from scipy.optimize import minimize
-from scipy.stats import poisson
+from scipy.special import gammaln
 
 from app.models.partido import EstadoPartido
-from ml.models.dixon_coles.predict import tau_dixon_coles
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -82,24 +81,38 @@ def entrenar_dixon_coles(
         gamma, rho = x[2 * n - 1], x[2 * n]
         return alpha, beta, gamma, rho
 
+    # Vectorizado con numpy (misma fórmula que `tau_dixon_coles` y
+    # `poisson.logpmf`, partido a partido): con miles de partidos reales el
+    # bucle en Python hacía que cada ajuste tardara decenas de minutos.
+    idx_local = np.array([indice[p.equipo_local_id] for p in jugados])
+    idx_visitante = np.array([indice[p.equipo_visitante_id] for p in jugados])
+    goles_local = np.array([p.goles_local for p in jugados], dtype=float)
+    goles_visitante = np.array([p.goles_visitante for p in jugados], dtype=float)
+    log_factoriales = gammaln(goles_local + 1) + gammaln(goles_visitante + 1)
+    es_0_0 = (goles_local == 0) & (goles_visitante == 0)
+    es_0_1 = (goles_local == 0) & (goles_visitante == 1)
+    es_1_0 = (goles_local == 1) & (goles_visitante == 0)
+    es_1_1 = (goles_local == 1) & (goles_visitante == 1)
+
     def _neg_log_verosimilitud(x: np.ndarray) -> float:
         alpha, beta, gamma, rho = _desempaquetar(x)
-        total = 0.0
-        for partido, peso in zip(jugados, pesos, strict=True):
-            i, j = indice[partido.equipo_local_id], indice[partido.equipo_visitante_id]
-            lam = np.exp(alpha[i] + beta[j] + gamma)
-            mu = np.exp(alpha[j] + beta[i])
-            tau_val = max(
-                tau_dixon_coles(partido.goles_local, partido.goles_visitante, lam, mu, rho),
-                1e-10,
-            )
-            log_p = (
-                np.log(tau_val)
-                + poisson.logpmf(partido.goles_local, lam)
-                + poisson.logpmf(partido.goles_visitante, mu)
-            )
-            total -= peso * log_p
-        return float(total)
+        log_lam = alpha[idx_local] + beta[idx_visitante] + gamma
+        log_mu = alpha[idx_visitante] + beta[idx_local]
+        lam, mu = np.exp(log_lam), np.exp(log_mu)
+        tau = np.ones_like(lam)
+        tau[es_0_0] = 1 - lam[es_0_0] * mu[es_0_0] * rho
+        tau[es_0_1] = 1 + lam[es_0_1] * rho
+        tau[es_1_0] = 1 + mu[es_1_0] * rho
+        tau[es_1_1] = 1 - rho
+        log_p = (
+            np.log(np.maximum(tau, 1e-10))
+            + goles_local * log_lam
+            - lam
+            + goles_visitante * log_mu
+            - mu
+            - log_factoriales
+        )
+        return float(-(pesos * log_p).sum())
 
     x0 = np.concatenate([np.zeros(n - 1), np.zeros(n), [0.1], [0.0]])
     resultado = minimize(_neg_log_verosimilitud, x0, method="L-BFGS-B")

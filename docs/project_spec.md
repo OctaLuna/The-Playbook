@@ -134,8 +134,8 @@ Monorepo, un solo backend en Python sirviendo endpoints web y lógica de ML/DL/R
 | **Tracking de experimentos** | MLflow | Registro de qué modelos se probaron y por qué ganó el elegido — evidencia directa para la defensa |
 | **Contenerización** | Docker + docker-compose | Backend + Postgres + Redis levantados con un solo comando |
 | **CI/CD** | GitHub Actions | Pruebas automáticas y bloqueo de merge si fallan |
-| **Deploy frontend** | Vercel | Tier gratuito, integración nativa con Next.js |
-| **Deploy backend** | Railway o Render (alternativa: AWS App Runner / ECS Fargate si el equipo ya está en el ecosistema AWS por Bedrock) | Tier gratuito suficiente para el taller; AWS es una opción natural para reducir la superficie de proveedores dado que Bedrock ya vive ahí |
+| **Deploy frontend** | Contenedor en la misma VM de Azure (originalmente Vercel; ver [ADR 0003](adr/0003-despliegue-vm-azure-compose.md)) | Un solo origen y un solo lugar donde operar; `NEXT_PUBLIC_API_URL` se fija al compilar la imagen |
+| **Deploy backend** | Una VM Linux en Azure con Docker Compose y Caddy (HTTPS); API, worker y beat como contenedores separados (originalmente Railway/Render; ver [ADR 0003](adr/0003-despliegue-vm-azure-compose.md)) | Misma topología que en desarrollo, cabe en el crédito educativo y evita servicios administrados innecesarios (Artículo VII) |
 
 ### 5.1 Nota sobre el cambio a AWS Bedrock
 
@@ -340,6 +340,7 @@ the-playbook/
 | Ubicación de este documento | `docs/project_spec_v2.md` (con la cabecera declarando `docs/project_spec.md`) | `docs/project_spec.md` | 24 referencias en 15 archivos apuntaban a `docs/project_spec.md`, que no existía. El rename cierra el grafo de referencias en lugar de reescribir 24 enlaces |
 | Ruta del ensamble | Ambigua: `ml/ensemble/` (§10) vs `ml/models/ensemble/` (plan y tasks de 001) | `backend/ml/ensemble/` canónico en §10, plan y tasks | Tres fuentes daban tres rutas distintas. `ml/models/*/` conlleva el contrato `train/predict/evaluate` del Artículo II, que no aplica al ensamble |
 | Referencias de sección | 14 apuntaban a secciones inexistentes (`7.7`, `7.8`, `7.9`) o desfasadas en uno | Todas resuelven a un heading real, verificado por `npm run audit:sdd` | `T011` de 002 remitía a "sección 7.5" para la sanitización anti-prompt-injection, que es en realidad la caché de explicaciones — un agente habría implementado el control equivocado |
+| Despliegue (§5) | Frontend en Vercel; backend en Railway o Render (alternativa AWS) | Una VM Linux en Azure con Docker Compose y Caddy, todo el sistema en un solo lugar | El tribunal observó en la defensa del 14/12/2026 que el sistema debía estar desplegado; el equipo no tenía cuenta en ningún proveedor salvo el crédito educativo de Azure. Ver ADR [0003](adr/0003-despliegue-vm-azure-compose.md) y `specs/005-despliegue/` |
 
 <!-- audit-sdd:ignore-end -->
 
