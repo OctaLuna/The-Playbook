@@ -32,8 +32,8 @@ persona sobre la máquina desplegada y dejan evidencia en `quickstart.md`.
 - [x] T020 **(manual)** Generar predicciones y comprobar que la lista del sistema en línea muestra partidos reales de los próximos 7 días, con predicción — [RF-011]
 - [x] T021 **(manual)** Comprobar que el track record incorpora partidos jugados de 2026/27 tras la siguiente actualización diaria — [RF-001]
 - [x] T022 **(manual)** Recorrido e2e con Playwright sobre la URL pública y registro del resultado en `quickstart.md` — [RF-002, RF-011]
-- [ ] T023 **(manual)** Simular una fuente caída (bloqueando la salida a una fuente) y comprobar que los datos se conservan — [RF-009]
+- [x] T023 **(manual)** Simular una fuente caída (bloqueando la salida a una fuente) y comprobar que los datos se conservan — [RF-009]
 
 ## Grupo 4 — Pulido
-- [ ] T024 Actualizar `STATE.md` y `CLAUDE.md` sección 8 con el estado real, las fuentes y la limitación de la Ligue 1 — [Art. VII]
-- [ ] T025 Ejecutar `npm run audit:sdd` y `cd backend && pytest -q`; ambos limpios — [Art. IX]
+- [x] T024 Actualizar `STATE.md` y `CLAUDE.md` sección 8 con el estado real, las fuentes y la limitación de la Ligue 1 — [Art. VII]
+- [x] T025 Ejecutar `npm run audit:sdd` y `cd backend && pytest -q`; ambos limpios — [Art. IX]
