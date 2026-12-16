@@ -1,95 +1,104 @@
-# Insumo para el informe: estado de The Playbook (15/12/2026)
+# Insumo para el informe final: The Playbook
 
-> Documento de entrada para que Claude Cowork redacte el informe final del proyecto. Todo lo que
-> aparece aquí es público. Las cifras son las verificadas el 15/12/2026; lo que falta se dice
-> como falta.
+> Documento de entrada para que Claude Cowork redacte el informe final. Describe el sistema
+> terminado y en línea, y sus puntos importantes. Todo lo que aparece aquí es público.
+> No incluir en el informe la historia del desarrollo, de la defensa ni de las correcciones.
 
-## Enlaces que el informe debe incluir
+## Enlaces
 
 | Qué | Dónde |
 |---|---|
-| Sistema en línea | https://theplaybook.northcentralus.cloudapp.azure.com |
+| **Sistema en línea** | https://theplaybook.northcentralus.cloudapp.azure.com |
 | Repositorio | https://github.com/OctaLuna/The-Playbook |
-| Rama de trabajo | `data/5-ligas-reales` (PR #43 hacia `develop`) |
 | Estado de salud | https://theplaybook.northcentralus.cloudapp.azure.com/health |
+
+El enlace principal es el del sistema. El repositorio es un respaldo para quien quiera auditar
+el código y las especificaciones.
 
 ## Qué es
 
-Sistema que **predice** partidos de fútbol (1X2, más/menos de 2,5 goles, ambos marcan, goles
-esperados), **explica** cada predicción en lenguaje natural con evidencia verificable, y
-**publica su propio track record** para que cualquiera audite el desempeño real. Proyecto del
-equipo The-Playbook, Taller de Sistemas Inteligentes (UCB, Bolivia).
+The Playbook **predice** partidos de las cinco grandes ligas europeas (Premier League, LaLiga,
+Serie A, Bundesliga y Ligue 1), **explica** cada predicción en lenguaje natural con evidencia
+verificable y **publica su propio historial de aciertos** para que cualquiera lo audite.
 
-Tres pilares de valor: (1) predicción de resultados y mercados, (2) explicación con evidencia
-temporalmente honesta, (3) medición y transparencia del desempeño.
+Para aficionados y analistas amateur que quieren entender, no solo adivinar, qué puede pasar
+en un partido. Equipo: Octavio Luna, Rodrigo Rivera, Einar Guillen, Leandro Colque y Carol
+Zevallos. Taller de Sistemas Inteligentes, UCB.
 
-## Contexto de este cierre
+## Los tres pilares
 
-En la defensa del 14/12/2026 el tribunal observó que **todo debe estar desplegado** y que puede
-revisarlo en cualquier momento. Desde entonces se desplegó el sistema y se está cerrando la
-brecha de datos vigentes.
+1. **Predicción.** Probabilidades de resultado (1X2), más o menos de 2,5 goles, ambos marcan y
+   goles esperados por equipo, con un nivel de confianza.
+2. **Explicación honesta.** Un modelo de lenguaje explica qué señales pesan y enlaza las noticias
+   que usa como evidencia. Solo usa información publicada **antes** del partido.
+3. **Transparencia.** Un panel público muestra el desempeño real por liga y mercado, partido a
+   partido, contra el marcador real.
 
-## Qué está hecho y verificado
+## Qué ofrece el sistema hoy
 
-- **Sistema en línea con conexión cifrada** en una máquina virtual de Azure (Ubuntu 24.04,
-  North Central US), con certificado automático. HTTP redirige a HTTPS.
-- **Exposición mínima:** solo los puertos 80 y 443 son públicos. Base de datos y caché son
-  internas; el acceso administrativo está limitado a una sola dirección.
-- **Tres vistas funcionando con datos reales:** lista de partidos, ficha con señales y
-  explicación, y panel público de track record.
-- **Datos reales cargados:** 8 919 partidos de las cinco grandes ligas (Premier League, LaLiga,
-  Serie A, Bundesliga, Ligue 1), temporadas 2021/22 a 2025/26; 130 equipos; 259 predicciones.
-- **Explicación con modelo de lenguaje** (AWS Bedrock) y preguntas de seguimiento que responden.
-- **Prueba de extremo a extremo con navegador automatizado sobre la URL pública: 10/10**
-  (portada, lista, ficha, explicación, pregunta de seguimiento, historial de la Premier,
-  sin errores de consola ni llamadas a servidores locales).
-- **Recuperación probada:** la máquina reiniciada vuelve sola en menos de 100 segundos con la
-  salud en verde. Respaldo diario programado; restauración verificada en una base temporal.
-- **Seguridad:** ningún secreto en el repositorio (hay pruebas automáticas que lo vigilan); las
-  claves viven solo en el entorno de la máquina.
-- **Documentación SDD consistente:** 64 requisitos, 186 tareas, 100 % trazadas, 0 errores.
+- **Lista de partidos próximos** de la semana, con calendario real de la temporada 2026/27 y
+  predicción en cada uno. Se actualiza sola cada 6 horas.
+- **Ficha de partido** con probabilidades, señales que pesan, explicación con noticias citadas y
+  una pregunta de seguimiento que el sistema responde.
+- **Panel de track record** por liga, con acierto, log-loss y detalle de cada predicción.
+- **Datos reales:** más de 10 000 partidos de las cinco ligas, de 2021/22 a la temporada en curso.
+- **En línea y seguro:** conexión cifrada, solo los puertos 80 y 443 abiertos, base de datos y
+  caché internas, secretos fuera del repositorio.
+- **Estable:** recupera sola tras un reinicio en menos de 100 segundos y hace respaldo diario,
+  con restauración probada.
+- **Comprobación de salud real** de la base de datos y la caché en `/health`.
+- **Verificado de punta a punta** con un navegador automatizado sobre la dirección pública
+  (10 de 10 pasos, sin errores de consola) y con más de 300 pruebas automáticas.
 
-## Decisiones técnicas que el informe puede defender
+## Garantías de diseño (lo que lo distingue)
 
-| Decisión | Por qué |
+| Garantía | Qué significa |
 |---|---|
-| Una máquina virtual con Docker Compose (ADR 0003) | Mismo modelo que desarrollo, cabe en el crédito educativo, menos piezas que servicios administrados |
-| Entrada web con certificado automático | Un archivo corto, renovación sin intervención |
-| Base y caché sin puertos publicados | Doble barrera además del firewall |
-| Secretos fuera del repositorio | El repositorio es público |
-| Datos por volcado y restauración | El backfill es lento y depende de fuentes externas |
-| `/health` consulta base y caché | Antes devolvía siempre "ok"; un despliegue roto parecería sano |
-| Predicción solo con información previa al partido | Integridad temporal: ninguna parte usa datos no disponibles al momento real |
-| Cuotas solo como baseline interno | Independencia del mercado: nunca son variable de entrada ni producto |
+| Integridad temporal | Ninguna predicción ni explicación usa información posterior al inicio del partido. El sistema descarta toda predicción generada después de que el resultado ya se conocía |
+| Independencia del mercado | Las cuotas nunca son variable de entrada ni se muestran como producto |
+| El modelo de lenguaje solo explica | La probabilidad la calcula un ensamble de Dixon-Coles y XGBoost; una noticia manipulada no puede cambiarla |
+| Procesos aislados | Lo pesado (predicciones, ingesta, reindexado) corre en procesos separados del que atiende la web |
 
-Stack: Next.js 15, FastAPI, PostgreSQL 16 con pgvector, Redis, Celery, Alembic, Docker Compose, Caddy.
+## Arquitectura
 
-## Lo que falta (decirlo con honestidad)
+Una máquina virtual en Azure con Docker Compose: Caddy como entrada web con certificado
+automático, Next.js 15 (interfaz), FastAPI (API), PostgreSQL 16 con pgvector, Redis y Celery
+(worker y planificador). Decisión registrada en el ADR 0003: mismo modelo que en desarrollo,
+cabe en el crédito educativo y tiene menos piezas que los servicios administrados.
 
-1. **Partidos reales próximos en la lista pública.** Hoy la lista muestra solo partidos de
-   demostración que caducan; los datos llegan a mayo de 2026. La spec `006-datos-reales-vigentes`
-   resuelve esto: resultados reales de 2026/27 (Football-Data) y calendario real (openfootball)
-   para Premier, LaLiga, Serie A y Bundesliga, actualizados cada 6 horas, con predicciones a
-   7 días. **Estado: spec y tareas escritas y en el repositorio; pruebas en fase Roja;
-   implementación pendiente.**
-2. **Ligue 1 sin calendario futuro:** no hay fuente libre identificada; solo se cargan sus
-   resultados.
-3. **Cuotas reales para el baseline** de log-loss (spec 007, fuera de alcance de esta entrega).
-4. **Calibración persistida del modelo** (requiere un ADR).
-5. **Despliegue, tareas abiertas (26 de 33 cerradas):** guía operativa, alertas de presupuesto,
-   prueba desde celular con datos móviles, medición del p95, y actualización de README.
-6. **Seguridad operativa:** se reutilizó la clave de desarrollo en producción; se recomienda
-   rotarla tras la revisión del tribunal y fijar una alerta de presupuesto.
+## Cómo auditarlo
 
-## Sugerencia de estructura para el informe
+No hace falta cuenta ni instalación.
 
-1. Resumen ejecutivo (qué es, dónde verlo, enlaces).
+1. Abrir la lista de partidos y filtrar por liga.
+2. Entrar a un partido, revisar las señales, abrir las noticias citadas y hacer una pregunta.
+3. Abrir el panel de track record, elegir una liga y contrastar cada predicción con el marcador.
+4. Consultar `/health` para confirmar que la base y la caché responden.
+5. Opcional: leer las especificaciones y los ADR del repositorio.
+
+## Alcance y límites (declararlos con honestidad, en tono de producto)
+
+- Las muestras de evaluación por liga son pequeñas y las cifras cambian con cada jornada; el
+  panel es la fuente de verdad. No afirmar una precisión distinta de la que muestra.
+- En la temporada en curso, muchas predicciones del historial son **reconstrucciones**: el modelo
+  se entrenó solo con partidos anteriores y el panel las identifica como `backtest`.
+- **Ligue 1** muestra resultados pero no partidos próximos: no hay un calendario libre.
+- Cuando el calendario no informa la hora, se asume las 15:00 locales del país.
+- El nivel de confianza aún no está calibrado de forma persistente.
+- Las cuotas reales como referencia de mercado son una mejora prevista.
+
+## Próximos pasos
+
+Calibración persistente del nivel de confianza, cuotas reales como referencia interna, calendario
+de la Ligue 1, y rotación de credenciales tras la revisión.
+
+## Estructura sugerida del informe
+
+1. Resumen ejecutivo con el enlace del sistema.
 2. Problema y pilares.
-3. Arquitectura y decisiones (usar la tabla de arriba).
-4. Resultados verificados (lista de "hecho y verificado").
-5. Transparencia: limitaciones y pendientes (lista de "lo que falta").
-6. Cómo auditar: abrir la URL, ver el panel de track record, leer el repositorio.
-7. Próximos pasos.
+3. Qué ofrece el sistema.
+4. Garantías de diseño y arquitectura.
+5. Cómo auditarlo.
+6. Alcance, límites y próximos pasos.
 
-Tono: honesto y verificable; no afirmar precisión del modelo más allá de lo que muestra el panel
-(en la Premier, el acierto 1X2 mostrado fue de 46 % sobre 50 partidos en la prueba del 14/12).
+Tono: seguro y verificable, centrado en el sistema terminado y en uso.

@@ -54,7 +54,7 @@ def _generate_text_sync(prompt: str) -> str:
             }
         ],
         messages=[{"role": "user", "content": [{"text": prompt}]}],
-        inferenceConfig={"maxTokens": 500, "temperature": 0.1},
+        inferenceConfig={"maxTokens": 1500, "temperature": 0.1},
     )
     return response["output"]["message"]["content"][0]["text"].strip()
 

@@ -19,9 +19,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
+from app.models.evaluacion_prediccion import EvaluaciónPredicción
+from app.models.explicacion import Explicacion
 from app.models.partido import EstadoPartido, Liga, Partido
+from app.models.prediccion import Predicción
 from ml.data.alias import resolver_alias
 from ml.data.calendario import RegistroCalendario, parsear_calendario
 from ml.data.cargar import AliasFaltantesError
@@ -63,6 +66,7 @@ class ResumenLiga:
     creados: int = 0
     actualizados: int = 0
     sin_cambios: int = 0
+    predicciones_invalidadas: int = 0
 
 
 def _anio_inicio(temporada: str) -> int:
@@ -212,8 +216,44 @@ async def aplicar_liga(
             existente.goles_visitante = registro.goles_visitante
             existente.fecha_kickoff = registro.fecha_kickoff
             resumen.actualizados += 1
+    resumen.predicciones_invalidadas = await _invalidar_predicciones_posteriores(
+        session, liga, temporada
+    )
     await session.flush()
     return resumen
+
+
+async def _invalidar_predicciones_posteriores(
+    session: AsyncSession, liga: Liga, temporada: str
+) -> int:
+    """Art. IV: una predicción en vivo generada después del kickoff real no puede contar.
+
+    Pasa cuando un partido programado (p. ej. de demostración) se enlaza con el encuentro real
+    ya jugado: conserva una predicción hecha cuando el resultado ya se conocía. Se borra junto
+    con su explicación y su evaluación; las `backtest-*` están identificadas como
+    reconstrucciones y se conservan.
+    """
+    desde, hasta = _limites_temporada(temporada)
+    resultado = await session.execute(
+        select(Predicción.id)
+        .join(Partido, Partido.id == Predicción.partido_id)
+        .where(
+            Partido.liga == liga,
+            Partido.estado == EstadoPartido.JUGADO,
+            Partido.fecha_kickoff >= desde,
+            Partido.fecha_kickoff < hasta,
+            Predicción.generado_en > Partido.fecha_kickoff,
+            ~Predicción.version_modelo.like("backtest-%"),
+        )
+    )
+    ids = list(resultado.scalars())
+    if ids:
+        await session.execute(
+            delete(EvaluaciónPredicción).where(EvaluaciónPredicción.prediccion_id.in_(ids))
+        )
+        await session.execute(delete(Explicacion).where(Explicacion.prediccion_id.in_(ids)))
+        await session.execute(delete(Predicción).where(Predicción.id.in_(ids)))
+    return len(ids)
 
 
 def _cambia_la_fecha(existente: Partido, registro: RegistroCalendario) -> bool:
@@ -271,5 +311,6 @@ async def ingerir_temporada(
             "creados": resumen.creados,
             "actualizados": resumen.actualizados,
             "sin_cambios": resumen.sin_cambios,
+            "predicciones_invalidadas": resumen.predicciones_invalidadas,
         }
     return reporte

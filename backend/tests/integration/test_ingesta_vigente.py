@@ -223,3 +223,118 @@ async def test_liga_sin_calendario_carga_resultados_sin_error(db_session: AsyncS
     assert "error" not in reporte["ligue_1"]
     assert reporte["ligue_1"]["creados"] > 0
     assert len(consultadas) == 1, "Ligue 1 solo consulta resultados"
+
+
+# --- Integridad temporal (Art. IV): una predicción en vivo no puede ser posterior al partido ---
+
+
+async def _partido_programado_con_prediccion(
+    session: AsyncSession, generada: datetime, version: str = "ensemble-2026-12-14-abc"
+):
+    from app.models.explicacion import Explicacion
+    from app.models.prediccion import NivelConfianza, Predicción
+
+    local = Equipo(nombre="Alpha", liga=_LIGA)
+    visitante = Equipo(nombre="Beta", liga=_LIGA)
+    session.add_all([local, visitante])
+    await session.flush()
+    partido = Partido(
+        liga=_LIGA,
+        equipo_local_id=local.id,
+        equipo_visitante_id=visitante.id,
+        fecha_kickoff=datetime(2026, 12, 20, 12, tzinfo=UTC),
+        estado=EstadoPartido.PROGRAMADO,
+    )
+    session.add(partido)
+    await session.flush()
+    prediccion = Predicción(
+        partido_id=partido.id,
+        prob_local=0.5,
+        prob_empate=0.25,
+        prob_visitante=0.25,
+        prob_over_2_5=0.5,
+        prob_btts_si=0.5,
+        xg_local=1.5,
+        xg_visitante=1.0,
+        nivel_confianza=NivelConfianza.BAJA,
+        head_to_head_disponible=False,
+        top_shap_features={},
+        version_modelo=version,
+        generado_en=generada,
+    )
+    session.add(prediccion)
+    await session.flush()
+    session.add(Explicacion(prediccion_id=prediccion.id, texto="explicación"))
+    await session.flush()
+    return partido
+
+
+async def _predicciones_y_explicaciones(session: AsyncSession) -> tuple[int, int]:
+    from app.models.explicacion import Explicacion
+    from app.models.prediccion import Predicción
+
+    predicciones = await session.scalar(select(func.count()).select_from(Predicción))
+    explicaciones = await session.scalar(select(func.count()).select_from(Explicacion))
+    return predicciones or 0, explicaciones or 0
+
+
+async def test_prediccion_en_vivo_posterior_al_partido_real_se_invalida_al_pasar_a_jugado(
+    db_session: AsyncSession,
+) -> None:
+    """Un partido de demostración enlazado con un encuentro real ya jugado conserva su
+    predicción del 14/12: generada después del kickoff real, no puede contar."""
+    await _partido_programado_con_prediccion(
+        db_session, generada=datetime(2026, 12, 14, 10, tzinfo=UTC)
+    )
+    real = datetime(2026, 10, 10, 15, tzinfo=UTC)
+
+    resumen = await _aplicar(db_session, resultados=[_jugado((2, 1), real)])
+
+    assert await _predicciones_y_explicaciones(db_session) == (0, 0)
+    assert resumen.predicciones_invalidadas == 1
+
+
+async def test_prediccion_en_vivo_anterior_al_kickoff_real_se_conserva(
+    db_session: AsyncSession,
+) -> None:
+    await _partido_programado_con_prediccion(
+        db_session, generada=datetime(2026, 12, 18, 10, tzinfo=UTC)
+    )
+    real = datetime(2026, 12, 20, 12, tzinfo=UTC)
+
+    resumen = await _aplicar(db_session, resultados=[_jugado((2, 1), real)])
+
+    assert await _predicciones_y_explicaciones(db_session) == (1, 1)
+    assert resumen.predicciones_invalidadas == 0
+
+
+async def test_prediccion_backtest_posterior_se_conserva_porque_esta_identificada(
+    db_session: AsyncSession,
+) -> None:
+    await _partido_programado_con_prediccion(
+        db_session,
+        generada=datetime(2026, 12, 14, 10, tzinfo=UTC),
+        version="backtest-2026-10-05-abc",
+    )
+    real = datetime(2026, 10, 10, 15, tzinfo=UTC)
+
+    await _aplicar(db_session, resultados=[_jugado((2, 1), real)])
+
+    assert await _predicciones_y_explicaciones(db_session) == (1, 1)
+
+
+async def test_una_ingesta_posterior_barre_las_predicciones_invalidas_ya_existentes(
+    db_session: AsyncSession,
+) -> None:
+    """Las cinco predicciones que ya están en producción se corrigen en la siguiente carga."""
+    partido = await _partido_programado_con_prediccion(
+        db_session, generada=datetime(2026, 12, 14, 10, tzinfo=UTC)
+    )
+    partido.estado = EstadoPartido.JUGADO
+    partido.goles_local, partido.goles_visitante = 2, 1
+    partido.fecha_kickoff = datetime(2026, 10, 10, 15, tzinfo=UTC)
+    await db_session.flush()
+
+    await _aplicar(db_session, resultados=[_jugado((2, 1), partido.fecha_kickoff)])
+
+    assert await _predicciones_y_explicaciones(db_session) == (0, 0)
