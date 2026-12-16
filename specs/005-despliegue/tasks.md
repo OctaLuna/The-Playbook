@@ -24,23 +24,23 @@ las ejecuta una persona en el portal del proveedor o en la máquina; dejan evide
 - [x] T014 [P] Crear `.env.production.example` en la raíz con los nombres del contrato y ningún valor secreto; confirmar que `.env` sigue ignorado por git — [RF-006]
 
 ## Grupo 3 — Operación
-- [ ] T015 Crear `infra/scripts/deploy.sh`: actualizar el código, reconstruir, ejecutar `migrate` y levantar los servicios; falla si las migraciones fallan antes de atender tráfico — [RF-008]
-- [ ] T016 [P] Crear `infra/scripts/respaldo.sh`: `pg_dump -Fc` con marca de tiempo en `/var/backups/playbook/`, con retención de 7 días — [RF-013]
-- [ ] T017 [P] Crear `infra/scripts/restaurar.sh`: restaura un volcado en una base limpia y verifica que `alembic_version` coincide con las migraciones del código — [RF-009, RF-013]
-- [ ] T018 [P] Crear `infra/scripts/exportar_datos.ps1`: genera el volcado desde la base local (Docker) para subirlo a la máquina; no incluye secretos — [RF-009]
+- [x] T015 Crear `infra/scripts/deploy.sh`: actualizar el código, reconstruir, ejecutar `migrate` y levantar los servicios; falla si las migraciones fallan antes de atender tráfico — [RF-008]
+- [x] T016 [P] Crear `infra/scripts/respaldo.sh`: `pg_dump -Fc` con marca de tiempo en `/var/backups/playbook/`, con retención de 7 días — [RF-013]
+- [x] T017 [P] Crear `infra/scripts/restaurar.sh`: restaura un volcado en una base limpia y verifica que `alembic_version` coincide con las migraciones del código — [RF-009, RF-013]
+- [x] T018 [P] Crear `infra/scripts/exportar_datos.ps1`: genera el volcado desde la base local (Docker) para subirlo a la máquina; no incluye secretos — [RF-009]
 - [ ] T019 Escribir la guía `docs/operaciones/despliegue.md`: crear la máquina, firewall, swap, Docker, `.env`, primer despliegue, restauración de datos, actualización, respaldo, renovación de los partidos de demostración y reactivación si se agota el crédito — [RF-008, RF-011, RNF-001]
 
 ## Grupo 4 — Integración y verificación sobre la máquina real
-- [ ] T020 **(manual)** Crear la suscripción de estudiante y la máquina virtual: grupo de recursos `playbook-rg`, Ubuntu 24.04, tamaño de la serie B, IP pública estática con nombre DNS, firewall con 22 (solo IP del operador), 80 y 443 — [RF-001, RF-004]
-- [ ] T021 **(manual)** Crear la clave IAM de producción para Bedrock con política mínima y límite de gasto; cargarla solo en el `.env` de la máquina — [RF-006]
+- [x] T020 **(manual)** Crear la suscripción de estudiante y la máquina virtual: grupo de recursos `playbook-rg`, Ubuntu 24.04, tamaño de la serie B, IP pública estática con nombre DNS, firewall con 22 (solo IP del operador), 80 y 443 — [RF-001, RF-004]
+- [x] T021 **(manual)** Crear la clave IAM de producción para Bedrock con política mínima y límite de gasto; cargarla solo en el `.env` de la máquina — [RF-006]
 - [ ] T022 **(manual)** Configurar una alerta de presupuesto en el portal del proveedor — [RF-001, RNF-003]
-- [ ] T023 **(manual)** Primer despliegue siguiendo solo la guía de T019, y carga de los datos reales con T017 — [RF-001, RF-009]
+- [x] T023 **(manual)** Primer despliegue siguiendo solo la guía de T019, y carga de los datos reales con T017 — [RF-001, RF-009]
 - [ ] T024 **(manual)** Recorrido de punta a punta desde una red ajena al equipo (lista → ficha con explicación → pregunta de seguimiento → panel de track record) con `NEXT_PUBLIC_DEMO_MODE=false`; registrar el resultado en `quickstart.md` — [RF-001, RF-002]
-- [ ] T025 **(manual)** Escaneo de puertos desde fuera: solo 80 y 443 abiertos; 5432, 6379, 8000 y 3000 cerrados — [RF-004]
-- [ ] T026 **(manual)** Comprobar que una petición por HTTP se redirige a HTTPS y que el certificado es válido — [RF-003]
-- [ ] T027 **(manual)** Reiniciar la máquina y comprobar que las tres vistas vuelven solas y los datos siguen — [RF-007]
+- [x] T025 **(manual)** Escaneo de puertos desde fuera: solo 80 y 443 abiertos; 5432, 6379, 8000 y 3000 cerrados — [RF-004]
+- [x] T026 **(manual)** Comprobar que una petición por HTTP se redirige a HTTPS y que el certificado es válido — [RF-003]
+- [x] T027 **(manual)** Reiniciar la máquina y comprobar que las tres vistas vuelven solas y los datos siguen — [RF-007]
 - [ ] T028 **(manual)** Dejar caducar un partido de demostración, ejecutar el procedimiento de renovación de la guía y ver la lista de nuevo — [RF-011]
-- [ ] T029 **(manual)** Probar el ciclo de respaldo: respaldar, restaurar en una instalación limpia y comparar conteos de partidos y predicciones — [RF-013]
+- [x] T029 **(manual)** Probar el ciclo de respaldo: respaldar, restaurar en una instalación limpia y comparar conteos de partidos y predicciones — [RF-013]
 - [ ] T030 Confirmar con una medición que lista, ficha y panel responden en menos de 1 s en el p95 con carga ligera — [RF-002, RNF-002]
 
 ## Grupo 5 — Pulido
