@@ -1,4 +1,4 @@
-"""Celery task T016: train chronologically and persist predictions for the next 24h."""
+"""Celery task T016: train chronologically and persist predictions for the next 7 days."""
 
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ from app.models.prediccion import NivelConfianza, Predicción
 from ml.ensemble.generate import entrenar_y_predecir
 from ml.evaluation.calibration import BucketCalibracion, buscar_nivel_confianza
 
-VENTANA_PREDICCION = timedelta(hours=24)
+VENTANA_PREDICCION = timedelta(days=7)
 
 
 def dentro_ventana_prediccion(kickoff: datetime, ahora: datetime) -> bool:
-    """Whether a scheduled kickoff is now or within the next 24 hours."""
+    """Whether a scheduled kickoff is now or within the next 7 days."""
     return ahora <= kickoff <= ahora + VENTANA_PREDICCION
 
 

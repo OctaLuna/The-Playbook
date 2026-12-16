@@ -15,6 +15,7 @@ celery_app.conf.update(
     enable_utc=True,
     imports=(
         "workers.tasks.generate_predictions",
+        "workers.tasks.ingest_football_data",
         "workers.tasks.ingest_news",
         "workers.tasks.reindex_rag",
         "workers.tasks.update_track_record",
@@ -23,6 +24,10 @@ celery_app.conf.update(
         "generate-predictions-every-hour": {
             "task": "workers.tasks.generate_predictions.generate_predictions",
             "schedule": crontab(minute=0),
+        },
+        "ingest-football-data-every-six-hours": {
+            "task": "workers.tasks.ingest_football_data.ingest_football_data",
+            "schedule": crontab(minute=5, hour="*/6"),
         },
         "ingest-news-every-six-hours": {
             "task": "workers.tasks.ingest_news.ingest_news",
